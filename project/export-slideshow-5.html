@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Export Slideshow 5 — Einkaufsheld</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; padding: 0; background: #1a1a1a; color: #fff; font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+  #stage { position: fixed; top: -20000px; left: 0; }
+  #stage > div { background: #fff; }
+  .bar { position: fixed; top: 0; left: 0; right: 0; padding: 14px 18px; background: #111; border-bottom: 1px solid #333; z-index: 100; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .bar h1 { margin: 0 14px 0 0; font-size: 15px; font-weight: 600; }
+  .bar button { background: #E85D3B; color: #fff; border: 0; padding: 10px 16px; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; }
+  .bar button:hover { background: #C74A2A; }
+  .bar button:disabled { opacity: 0.5; cursor: wait; }
+  #status { font-size: 13px; opacity: 0.85; margin-left: auto; }
+  #log { position: fixed; top: 64px; left: 0; right: 0; bottom: 0; overflow: auto; padding: 18px; font-family: ui-monospace, monospace; font-size: 12px; line-height: 1.55; }
+  .ok { color: #5ed38d; }
+  .warn { color: #f4a261; }
+  .err { color: #ff6b6b; }
+  .hint { color: #aaa; font-size: 12px; padding: 4px 8px; }
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/html-to-image@1.11.11/dist/html-to-image.js"></script>
+<script src="https://unpkg.com/jszip@3.10.1/dist/jszip.min.js"></script>
+</head>
+<body>
+
+<div class="bar">
+  <h1>Export · Slideshow 5 · „5 Gründe"</h1>
+  <button data-fmt="4:5">📐 Carousel 1080×1350 (4:5, empfohlen)</button>
+  <button data-fmt="1:1">⬛ Carousel 1080×1080 (1:1)</button>
+  <button data-fmt="9:16">📱 Story / Reel 1080×1920</button>
+  <span id="status">Ready.</span>
+</div>
+<div id="log">
+  <div class="hint">→ Wähle dein Format. Für Instagram-Feed-Carousels ist <b>4:5</b> die beste Wahl (nimmt maximalen Platz im Feed ein).</div>
+  <div class="hint">→ Dauert ~10–20 Sek. Browser-Tab offen lassen.</div>
+</div>
+
+<div id="stage"></div>
+
+<script type="text/babel" src="./brand.jsx"></script>
+<script type="text/babel" src="./slideshow-5.jsx"></script>
+
+<script type="text/babel">
+const FORMATS = {
+  '4:5':  { w: 1080, h: 1350 },
+  '1:1':  { w: 1080, h: 1080 },
+  '9:16': { w: 1080, h: 1920 },
+};
+
+const SHOW = { id: '5-fuenf-gruende', slides: 7, render: (n, w, h) => <S5Slide n={n} w={w} h={h} lang="de" /> };
+
+const log = (msg, cls) => {
+  const el = document.getElementById('log');
+  const line = document.createElement('div');
+  if (cls) line.className = cls;
+  line.textContent = msg;
+  el.appendChild(line);
+  el.scrollTop = el.scrollHeight;
+};
+const setStatus = (s) => { document.getElementById('status').textContent = s; };
+
+function mountSlide(node, w, h) {
+  return new Promise((resolve) => {
+    const stage = document.getElementById('stage');
+    stage.innerHTML = '';
+    const host = document.createElement('div');
+    host.style.width = w + 'px';
+    host.style.height = h + 'px';
+    stage.appendChild(host);
+    const root = ReactDOM.createRoot(host);
+    root.render(node);
+    setTimeout(() => resolve({ host, root }), 500);
+  });
+}
+
+async function run(fmt) {
+  const dims = FORMATS[fmt];
+  document.querySelectorAll('.bar button').forEach(b => b.disabled = true);
+  const zip = new JSZip();
+  const folderName = `slideshow-5-${fmt.replace(':', 'x')}-${dims.w}x${dims.h}`;
+  const folder = zip.folder(folderName);
+  log(`▶ ${folderName}`, 'warn');
+
+  for (let i = 1; i <= SHOW.slides; i++) {
+    setStatus(`Rendering slide ${i}/${SHOW.slides} (${fmt})`);
+    const { host, root } = await mountSlide(SHOW.render(i, dims.w, dims.h), dims.w, dims.h);
+    try {
+      const dataUrl = await htmlToImage.toPng(host, {
+        width: dims.w, height: dims.h,
+        pixelRatio: 1,
+        cacheBust: true,
+        backgroundColor: '#ffffff',
+      });
+      const blob = await (await fetch(dataUrl)).blob();
+      const name = `${String(i).padStart(2, '0')}-${SHOW.id}.png`;
+      folder.file(name, blob);
+      log(`  ✓ ${name} (${(blob.size/1024).toFixed(0)} KB)`, 'ok');
+    } catch (e) {
+      log(`  ✗ slide ${i}: ${e.message}`, 'err');
+    }
+    root.unmount();
+  }
+
+  setStatus('Zipping…');
+  const zipBlob = await zip.generateAsync({ type: 'blob' });
+  const url = URL.createObjectURL(zipBlob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${folderName}.zip`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setStatus(`Done. ${SHOW.slides} slides exported.`);
+  log(`✔ ${folderName}.zip (${(zipBlob.size/1024/1024).toFixed(2)} MB) — geladen.`, 'ok');
+  log(`📲 In Buffer: Instagram → "Carousel" → ZIP entpacken → alle 7 PNGs in Reihenfolge hochladen.`, 'warn');
+  document.querySelectorAll('.bar button').forEach(b => b.disabled = false);
+}
+
+const ready = () => {
+  if (!window.S5Slide || !window.htmlToImage || !window.JSZip) {
+    return setTimeout(ready, 50);
+  }
+  document.querySelectorAll('.bar button[data-fmt]').forEach(btn => {
+    btn.addEventListener('click', () => { run(btn.dataset.fmt).catch(e => log(e.message, 'err')); });
+  });
+  log('Bereit. Klick auf ein Format oben.', 'ok');
+};
+ready();
+</script>
+
+</body>
+</html>

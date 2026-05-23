@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Export 9:16 — Einkaufsheld</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; padding: 0; background: #1a1a1a; color: #fff; font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+  #stage { position: fixed; top: -20000px; left: 0; }
+  #stage > div { background: #fff; }
+  .bar { position: fixed; top: 0; left: 0; right: 0; padding: 14px 18px; background: #111; border-bottom: 1px solid #333; z-index: 100; display: flex; gap: 14px; align-items: center; }
+  .bar button { background: #E85D3B; color: #fff; border: 0; padding: 10px 18px; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer; }
+  .bar button:disabled { opacity: 0.5; cursor: wait; }
+  #status { font-size: 13px; opacity: 0.85; }
+  #log { position: fixed; top: 60px; left: 0; right: 0; bottom: 0; overflow: auto; padding: 18px; font-family: ui-monospace, monospace; font-size: 12px; line-height: 1.55; }
+  .ok { color: #5ed38d; }
+  .warn { color: #f4a261; }
+  .err { color: #ff6b6b; }
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/html-to-image@1.11.11/dist/html-to-image.js"></script>
+<script src="https://unpkg.com/jszip@3.10.1/dist/jszip.min.js"></script>
+</head>
+<body>
+
+<div class="bar">
+  <button id="go">🎞 Export all 33 slides as PNG (1080×1920)</button>
+  <span id="status">Ready.</span>
+</div>
+<div id="log"></div>
+
+<div id="stage"></div>
+<div id="mount" style="display:none"></div>
+
+<script type="text/babel" src="./brand.jsx"></script>
+<script type="text/babel" src="./slideshow-1.jsx"></script>
+<script type="text/babel" src="./slideshow-2.jsx"></script>
+<script type="text/babel" src="./slideshow-3.jsx"></script>
+<script type="text/babel" src="./slideshow-4.jsx"></script>
+<script type="text/babel" src="./slideshow-5.jsx"></script>
+
+<script type="text/babel">
+const W = 1080, H = 1920;
+const LANG = 'de';
+
+const SHOWS = [
+  { id: '1-problem-loesung',    slides: 7, render: (n) => <S1Slide n={n} w={W} h={H} lang={LANG} /> },
+  { id: '2-screenshot-liste',   slides: 7, render: (n) => <S2Slide n={n} w={W} h={H} lang={LANG} /> },
+  { id: '3-gemeinsame-listen',  slides: 6, render: (n) => <S3Slide n={n} w={W} h={H} lang={LANG} /> },
+  { id: '4-before-after',       slides: 6, render: (n) => <S4Slide n={n} w={W} h={H} lang={LANG} /> },
+  { id: '5-fuenf-gruende',      slides: 7, render: (n) => <S5Slide n={n} w={W} h={H} lang={LANG} /> },
+];
+
+const log = (msg, cls) => {
+  const el = document.getElementById('log');
+  const line = document.createElement('div');
+  if (cls) line.className = cls;
+  line.textContent = msg;
+  el.appendChild(line);
+  el.scrollTop = el.scrollHeight;
+};
+const setStatus = (s) => { document.getElementById('status').textContent = s; };
+
+function mountSlide(node) {
+  return new Promise((resolve) => {
+    const stage = document.getElementById('stage');
+    stage.innerHTML = '';
+    const host = document.createElement('div');
+    host.style.width = W + 'px';
+    host.style.height = H + 'px';
+    stage.appendChild(host);
+    const root = ReactDOM.createRoot(host);
+    root.render(node);
+    // Give React + layout + any fonts a moment
+    setTimeout(() => resolve({ host, root }), 450);
+  });
+}
+
+async function run() {
+  const btn = document.getElementById('go');
+  btn.disabled = true;
+  const zip = new JSZip();
+  let total = 0;
+  for (const s of SHOWS) total += s.slides;
+  let done = 0;
+
+  for (const show of SHOWS) {
+    const folder = zip.folder(show.id);
+    log(`▶ ${show.id}`, 'warn');
+    for (let i = 1; i <= show.slides; i++) {
+      setStatus(`Rendering ${show.id} — slide ${i}/${show.slides} (${done}/${total} total)`);
+      const { host, root } = await mountSlide(show.render(i));
+      try {
+        const dataUrl = await htmlToImage.toPng(host, {
+          width: W, height: H,
+          pixelRatio: 1,
+          cacheBust: true,
+          backgroundColor: '#ffffff',
+        });
+        const blob = await (await fetch(dataUrl)).blob();
+        const name = `${show.id}-${String(i).padStart(2, '0')}.png`;
+        folder.file(name, blob);
+        log(`  ✓ ${name} (${(blob.size/1024).toFixed(0)} KB)`, 'ok');
+      } catch (e) {
+        log(`  ✗ slide ${i}: ${e.message}`, 'err');
+      }
+      root.unmount();
+      done++;
+    }
+  }
+
+  setStatus('Zipping…');
+  log('Zipping…', 'warn');
+  const zipBlob = await zip.generateAsync({ type: 'blob' }, (m) => {
+    setStatus(`Zipping ${m.percent.toFixed(0)}%`);
+  });
+  const url = URL.createObjectURL(zipBlob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'einkaufsheld-slideshows-9x16-1080x1920.zip';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setStatus(`Done. ${done}/${total} slides exported.`);
+  log(`✔ Saved einkaufsheld-slideshows-9x16-1080x1920.zip (${(zipBlob.size/1024/1024).toFixed(2)} MB)`, 'ok');
+  btn.disabled = false;
+  btn.textContent = '↻ Export again';
+}
+
+const ready = () => {
+  if (!window.S1Slide || !window.S2Slide || !window.S3Slide || !window.S4Slide || !window.S5Slide || !window.htmlToImage || !window.JSZip) {
+    return setTimeout(ready, 50);
+  }
+  document.getElementById('go').addEventListener('click', () => { run().catch(e => log(e.message, 'err')); });
+  log('Ready. Click the button to start export.', 'ok');
+  log('This renders each slide at full 1080×1920 off-screen, captures it as PNG, then zips everything.');
+  log('Takes ~30–60 seconds for 33 slides. Keep this tab focused.');
+};
+ready();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="ext-resource-dependency" content="./app-icon.png" data-resource-id="appIcon">
+<template id="__bundler_thumbnail">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+    <rect width="100" height="100" fill="#E85D3B"/>
+    <g transform="translate(50 50)">
+      <circle r="22" fill="#FAFAFA"/>
+      <text x="0" y="8" text-anchor="middle" font-family="system-ui, sans-serif" font-size="26" font-weight="800" fill="#E85D3B">E</text>
+    </g>
+    <text x="50" y="88" text-anchor="middle" font-family="system-ui, sans-serif" font-size="8" font-weight="600" fill="#FAFAFA">EINKAUFSHELD</text>
+  </svg>
+</template>
+<title>Einkaufsheld — Social Slideshows</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; padding: 0; background: #f0eee9; font-family: -apple-system, BlinkMacSystemFont, "Plus Jakarta Sans", system-ui, sans-serif; }
+  body { overflow: hidden; }
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" src="./design-canvas.jsx"></script>
+<script type="text/babel" src="./tweaks-panel.jsx"></script>
+<script type="text/babel" src="./brand.jsx"></script>
+<script type="text/babel" src="./slideshow-1.jsx"></script>
+<script type="text/babel" src="./slideshow-2.jsx"></script>
+<script type="text/babel" src="./slideshow-3.jsx"></script>
+<script type="text/babel" src="./slideshow-4.jsx"></script>
+<script type="text/babel" src="./slideshow-5.jsx"></script>
+<script type="text/babel" src="./slideshow-6.jsx"></script>
+<script type="text/babel" src="./slideshow-7.jsx"></script>
+<script type="text/babel" src="./slideshow-8.jsx"></script>
+<script type="text/babel" src="./slideshow-9.jsx"></script>
+<script type="text/babel" src="./slideshow-10.jsx"></script>
+
+<script type="text/babel">
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "lang": "de",
+  "style": "bold",
+  "primaryColor": "#E85D3B",
+  "showAllFormats": true,
+  "format": "9:16"
+}/*EDITMODE-END*/;
+
+// Actual pixel dimensions per format (matches Instagram/TikTok export specs,
+// but we render at half resolution for canvas performance — designs are
+// resolution-independent so export later at any scale).
+const FORMATS = {
+  '9:16': { w: 540, h: 960,  label: '9:16 · Reel / Story / TikTok' },
+  '1:1':  { w: 540, h: 540,  label: '1:1 · Instagram Feed-Post' },
+  '4:5':  { w: 540, h: 675,  label: '4:5 · Instagram Portrait' },
+};
+
+// All 10 slideshows
+const SLIDESHOWS = [
+  { id: 's1', title: 'Slideshow 1 · Problem / Lösung',      subtitle: '„Kennst du das?" → Nie wieder. 7 slides.',                       slides: 7, render: (n, p) => <S1Slide n={n} {...p} /> },
+  { id: 's2', title: 'Slideshow 2 · Screenshot → Liste',     subtitle: 'Insta/TikTok-Screenshot wird Einkaufsliste. 7 slides.',          slides: 7, render: (n, p) => <S2Slide n={n} {...p} /> },
+  { id: 's3', title: 'Slideshow 3 · Gemeinsame Listen',      subtitle: 'Family-Sharing. Live-Sync. 6 slides.',                            slides: 6, render: (n, p) => <S3Slide n={n} {...p} /> },
+  { id: 's4', title: 'Slideshow 4 · Before / After',         subtitle: 'Zettelwirtschaft vs. Einkaufsheld. 6 slides.',                    slides: 6, render: (n, p) => <S4Slide n={n} {...p} /> },
+  { id: 's5', title: 'Slideshow 5 · 5 Gründe',               subtitle: 'Feature-Roundup. 7 slides.',                                       slides: 7, render: (n, p) => <S5Slide n={n} {...p} /> },
+  { id: 's6', title: 'Slideshow 6 · iOS ↔ Android  ⭐ NEU',  subtitle: 'Cross-Platform: Listen plattformübergreifend teilen. 7 slides.',  slides: 7, render: (n, p) => <S6Slide n={n} {...p} /> },
+  { id: 's7', title: 'Slideshow 7 · Ein Tag mit Einkaufsheld', subtitle: 'Day-in-the-life Story. 8 slides.',                              slides: 8, render: (n, p) => <S7Slide n={n} {...p} /> },
+  { id: 's8', title: 'Slideshow 8 · 5 versteckte Features',  subtitle: 'Power-User Discovery. 7 slides.',                                 slides: 7, render: (n, p) => <S8Slide n={n} {...p} /> },
+  { id: 's9', title: 'Slideshow 9 · Du machst Einkaufen falsch', subtitle: 'Provokativer Hook + 4 Fehler + Fix. 7 slides.',               slides: 7, render: (n, p) => <S9Slide n={n} {...p} /> },
+  { id: 's10', title: 'Slideshow 10 · Für wen ist Einkaufsheld?', subtitle: '5 Personas: Familie, WG, Paar, Meal-Prep, Großeltern. 7 slides.', slides: 7, render: (n, p) => <S10Slide n={n} {...p} /> },
+];
+
+function App() {
+  const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+
+  // Push primary color into brand object so inline renders pick it up.
+  React.useEffect(() => { BRAND.primary = t.primaryColor; }, [t.primaryColor]);
+
+  // Which formats to render. If showAllFormats → all 3; otherwise just t.format.
+  const formats = t.showAllFormats ? Object.keys(FORMATS) : [t.format];
+
+  return (
+    <div>
+      <DesignCanvas minScale={0.05} maxScale={3}>
+        {SLIDESHOWS.map((ss) => (
+          <DCSection key={ss.id} id={ss.id} title={ss.title} subtitle={ss.subtitle}>
+            {formats.flatMap((fmt) => {
+              const { w, h, label } = FORMATS[fmt];
+              return Array.from({ length: ss.slides }).map((_, i) => {
+                const n = i + 1;
+                return (
+                  <DCArtboard
+                    key={`${fmt}-${n}`}
+                    id={`${fmt}-${n}`}
+                    label={`${fmt} · ${String(n).padStart(2, '0')}`}
+                    width={w}
+                    height={h}
+                    style={{ borderRadius: 4 }}
+                  >
+                    {ss.render(n, { w, h, lang: t.lang })}
+                  </DCArtboard>
+                );
+              });
+            })}
+          </DCSection>
+        ))}
+      </DesignCanvas>
+
+      <TweaksPanel title="Tweaks">
+        <TweakSection label="Sprache / Language" />
+        <TweakRadio value={t.lang} options={['de', 'en']} onChange={(v) => setTweak('lang', v)} />
+
+        <TweakSection label="Format" />
+        <TweakToggle label="Alle Formate zeigen" value={t.showAllFormats} onChange={(v) => setTweak('showAllFormats', v)} />
+        {!t.showAllFormats && (
+          <TweakRadio label="Nur ein Format" value={t.format} options={['9:16', '1:1', '4:5']} onChange={(v) => setTweak('format', v)} />
+        )}
+
+        <TweakSection label="Brand" />
+        <TweakColor label="Primary" value={t.primaryColor} onChange={(v) => setTweak('primaryColor', v)} />
+
+        <TweakSection label="Hinweise" />
+        <div style={{ fontSize: 11, lineHeight: 1.5, color: 'rgba(41,38,27,.65)', padding: '0 2px' }}>
+          • Scrollen = Pan · Pinch / Cmd+Scroll = Zoom<br />
+          • Klick auf Label → Fokus-Modus<br />
+          • Alle Designs: 1080×1920 / 1080×1080 / 1080×1350 (hier auf 540er gerendert)<br />
+          • Titel & Copy direkt anklicken und editieren
+        </div>
+      </TweaksPanel>
+    </div>
+  );
+}
+
+// Ensure scripts are all loaded before render
+const start = () => {
+  if (!window.S1Slide || !window.S2Slide || !window.S3Slide || !window.S4Slide || !window.S5Slide || !window.S6Slide || !window.S7Slide || !window.S8Slide || !window.S9Slide || !window.S10Slide || !window.DesignCanvas || !window.TweaksPanel || !window.useTweaks) {
+    return setTimeout(start, 30);
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+};
+start();
+</script>
+</body>
+</html>
