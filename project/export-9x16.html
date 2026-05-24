@@ -26,7 +26,7 @@
 <body>
 
 <div class="bar">
-  <button id="go">🎞 Export all 33 slides as PNG (1080×1920)</button>
+  <button id="go">🎞 Export all 67 slides as PNG (1080×1920)</button>
   <span id="status">Ready.</span>
 </div>
 <div id="log"></div>
@@ -40,17 +40,27 @@
 <script type="text/babel" src="./slideshow-3.jsx"></script>
 <script type="text/babel" src="./slideshow-4.jsx"></script>
 <script type="text/babel" src="./slideshow-5.jsx"></script>
+<script type="text/babel" src="./slideshow-6.jsx"></script>
+<script type="text/babel" src="./slideshow-7.jsx"></script>
+<script type="text/babel" src="./slideshow-8.jsx"></script>
+<script type="text/babel" src="./slideshow-9.jsx"></script>
+<script type="text/babel" src="./slideshow-10.jsx"></script>
 
 <script type="text/babel">
 const W = 1080, H = 1920;
 const LANG = 'de';
 
 const SHOWS = [
-  { id: '1-problem-loesung',    slides: 7, render: (n) => <S1Slide n={n} w={W} h={H} lang={LANG} /> },
-  { id: '2-screenshot-liste',   slides: 7, render: (n) => <S2Slide n={n} w={W} h={H} lang={LANG} /> },
-  { id: '3-gemeinsame-listen',  slides: 6, render: (n) => <S3Slide n={n} w={W} h={H} lang={LANG} /> },
-  { id: '4-before-after',       slides: 6, render: (n) => <S4Slide n={n} w={W} h={H} lang={LANG} /> },
-  { id: '5-fuenf-gruende',      slides: 7, render: (n) => <S5Slide n={n} w={W} h={H} lang={LANG} /> },
+  { id: '1-problem-loesung',         slides: 7, render: (n) => <S1Slide n={n} w={W} h={H} lang={LANG} /> },
+  { id: '2-screenshot-liste',        slides: 7, render: (n) => <S2Slide n={n} w={W} h={H} lang={LANG} /> },
+  { id: '3-gemeinsame-listen',       slides: 6, render: (n) => <S3Slide n={n} w={W} h={H} lang={LANG} /> },
+  { id: '4-before-after',            slides: 6, render: (n) => <S4Slide n={n} w={W} h={H} lang={LANG} /> },
+  { id: '5-fuenf-gruende',           slides: 7, render: (n) => <S5Slide n={n} w={W} h={H} lang={LANG} /> },
+  { id: '6-ios-android',             slides: 7, render: (n) => <S6Slide n={n} w={W} h={H} lang={LANG} /> },
+  { id: '7-ein-tag',                 slides: 8, render: (n) => <S7Slide n={n} w={W} h={H} lang={LANG} /> },
+  { id: '8-versteckte-features',     slides: 7, render: (n) => <S8Slide n={n} w={W} h={H} lang={LANG} /> },
+  { id: '9-einkaufen-falsch',        slides: 7, render: (n) => <S9Slide n={n} w={W} h={H} lang={LANG} /> },
+  { id: '10-fuer-wen',               slides: 7, render: (n) => <S10Slide n={n} w={W} h={H} lang={LANG} /> },
 ];
 
 const log = (msg, cls) => {
@@ -130,7 +140,7 @@ async function run() {
 }
 
 const ready = () => {
-  if (!window.S1Slide || !window.S2Slide || !window.S3Slide || !window.S4Slide || !window.S5Slide || !window.htmlToImage || !window.JSZip) {
+  if (!window.S1Slide || !window.S2Slide || !window.S3Slide || !window.S4Slide || !window.S5Slide || !window.S6Slide || !window.S7Slide || !window.S8Slide || !window.S9Slide || !window.S10Slide || !window.htmlToImage || !window.JSZip) {
     return setTimeout(ready, 50);
   }
   document.getElementById('go').addEventListener('click', () => { run().catch(e => log(e.message, 'err')); });

@@ -1,0 +1,14 @@
+{
+  "name": "einkaufsheld-instagram",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "render": "node scripts/render.mjs",
+    "qa":     "node scripts/qa.mjs",
+    "post":   "node scripts/run.mjs"
+  },
+  "dependencies": {
+    "@octokit/rest": "^21.0.2",
+    "playwright": "^1.49.0"
+  }
+}

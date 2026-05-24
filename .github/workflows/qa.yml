@@ -1,0 +1,85 @@
+name: QA — Render & Review
+
+on:
+  workflow_dispatch:
+    inputs:
+      slideshow:
+        description: 'Slideshow(s) to QA (1–10, comma-separated, or "all")'
+        required: true
+        default: 'all'
+      format:
+        description: 'Format(s) to render'
+        required: true
+        default: 'carousel,reel'
+        type: choice
+        options: ['carousel,reel', 'carousel', 'reel']
+      lang:
+        description: 'Language'
+        required: true
+        default: 'de'
+        type: choice
+        options: ['de', 'en']
+
+  # Auto-run QA when slide JSX files change
+  push:
+    paths:
+      - 'project/slideshow-*.jsx'
+      - 'project/brand.jsx'
+      - 'project/render-single.html'
+
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install chromium --with-deps
+
+      - name: Run QA
+        env:
+          QA_SLIDESHOW: ${{ inputs.slideshow || 'all' }}
+          QA_FORMAT:    ${{ inputs.format || 'carousel' }}
+          QA_LANG:      ${{ inputs.lang || 'de' }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: node scripts/qa.mjs
+
+      - name: Upload QA gallery
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-gallery-${{ github.run_number }}
+          path: qa-output/
+          retention-days: 7
+
+      - name: Summary
+        if: always()
+        run: |
+          if [ -f qa-output/report.json ]; then
+            PASSED=$(node -e "const r=require('./qa-output/report.json'); console.log(r.passed)")
+            FAILED=$(node -e "const r=require('./qa-output/report.json'); console.log(r.failed)")
+            echo "## QA Result" >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "| | Count |" >> $GITHUB_STEP_SUMMARY
+            echo "|---|---|" >> $GITHUB_STEP_SUMMARY
+            echo "| ✅ Passed | $PASSED |" >> $GITHUB_STEP_SUMMARY
+            echo "| ❌ Failed | $FAILED |" >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "📁 Download the **qa-gallery** artifact to review all slides in your browser." >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "▶ [Post to Instagram / TikTok](https://github.com/${{ github.repository }}/actions/workflows/post.yml)" >> $GITHUB_STEP_SUMMARY
+          fi

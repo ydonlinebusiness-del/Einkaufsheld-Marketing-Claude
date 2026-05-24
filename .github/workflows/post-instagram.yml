@@ -1,0 +1,72 @@
+name: Post to Instagram
+
+on:
+  workflow_dispatch:
+    inputs:
+      slideshow:
+        description: 'Slideshow (1–10)'
+        required: true
+        default: '5'
+        type: choice
+        options: ['1','2','3','4','5','6','7','8','9','10']
+      format:
+        description: 'Format'
+        required: true
+        default: 'carousel'
+        type: choice
+        options: ['carousel','reel']
+      lang:
+        description: 'Sprache / Language'
+        required: true
+        default: 'de'
+        type: choice
+        options: ['de','en']
+      caption:
+        description: 'Caption (leer = Standard-Caption)'
+        required: false
+        default: ''
+
+  # Optional: weekly automated posting
+  # schedule:
+  #   - cron: '0 9 * * 2'   # Every Tuesday at 09:00 UTC
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install chromium --with-deps
+
+      - name: Render & Post to Instagram
+        env:
+          INSTAGRAM_USER_ID:     ${{ secrets.INSTAGRAM_USER_ID }}
+          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+          GITHUB_TOKEN:          ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY:     ${{ github.repository }}
+          SLIDESHOW:  ${{ inputs.slideshow || '5' }}
+          FORMAT:     ${{ inputs.format || 'carousel' }}
+          LANG:       ${{ inputs.lang || 'de' }}
+          CAPTION:    ${{ inputs.caption }}
+        run: node scripts/run.mjs
+
+      - name: Upload PNGs as artifact (debug)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: render-output
+          path: output/
+          retention-days: 1
